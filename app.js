@@ -30,7 +30,10 @@
     mockCount: 0,
   });
   let weights = { ...DEFAULT_WEIGHTS, ...loadJSON(WEIGHTS_KEY, {}) };
-  let aiConfig = loadJSON(AI_CFG_KEY, { endpoint: '', token: '', model: '' });
+  const DEFAULT_AI_ENDPOINT =
+    location.protocol.startsWith('http') && !location.hostname.endsWith('github.io') ? '/api/grade' : '';
+  let aiConfig = { endpoint: DEFAULT_AI_ENDPOINT, token: '', model: '', ...loadJSON(AI_CFG_KEY, {}) };
+  if (!aiConfig.endpoint && DEFAULT_AI_ENDPOINT) aiConfig.endpoint = DEFAULT_AI_ENDPOINT;
   let prefs = { autoNextOnCorrect: false, clozeMode: false, ...loadJSON(PREFS_KEY, {}) };
 
   let activeView = 'home'; // home | study | mock

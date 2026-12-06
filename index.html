@@ -30,7 +30,7 @@
         </header>
 
         <div class="home-scroll">
-          <!-- 总进度卡片 -->
+          <!-- 1. 紧凑总进度卡片 -->
           <section class="home-card total-card">
             <div class="total-head">
               <div>
@@ -48,16 +48,7 @@
             </div>
           </section>
 
-          <!-- 6天冲刺打卡清单（可折叠，自动联动刷卡进度） -->
-          <details class="home-card sprint-card" id="sprintDetails" open>
-            <summary class="sprint-summary">
-              <span>📅 6天零基础冲刺打卡</span>
-              <span class="sprint-badge" id="sprintDoneBadge">0/6</span>
-            </summary>
-            <ul class="sprint-list" id="sprintList"></ul>
-          </details>
-
-          <!-- 5大卡组入口（每张自带独立分进度条） -->
+          <!-- 2. 紧跟总进度：5大卡组入口（首屏零滚动直达） -->
           <section class="home-section">
             <div class="section-head">
               <h3>选择题库开始刷题</h3>
@@ -66,22 +57,32 @@
             <div class="deck-cards" id="homeDeckList"></div>
           </section>
 
-          <!-- 70分全真闭卷模拟入口 -->
+          <!-- 3. 70分全真闭卷模拟入口 -->
           <section class="home-card mock-entry-card">
             <div class="mock-entry-left">
               <span class="card-kicker">10单 + 5多 + 3简 + 2辨 + 1论 · 120分钟</span>
               <h3>70分全真闭卷模拟组卷</h3>
-              <p>随机按 26 秋真卷结构组卷，交卷自动客观判分 + 主观采分点估分。</p>
+              <p>按26秋真卷结构组卷，交卷自动客观判分 + 主观采分点估分。</p>
             </div>
             <button class="tb-btn primary mock-go-btn" id="startMockBtn" type="button">开考</button>
           </section>
 
-          <!-- 筛选与进度管理 -->
-          <section class="home-card manage-card">
-            <div class="section-head">
-              <h3>筛选条件与进度管理</h3>
-            </div>
-            <div class="filter-stack">
+          <!-- 4. 6天冲刺打卡清单（默认折叠，减少首页高度） -->
+          <details class="home-card sprint-card" id="sprintDetails">
+            <summary class="sprint-summary">
+              <span>📅 6天零基础冲刺打卡（点开查看）</span>
+              <span class="sprint-badge" id="sprintDoneBadge">0/6</span>
+            </summary>
+            <ul class="sprint-list" id="sprintList"></ul>
+          </details>
+
+          <!-- 5. 筛选与进度管理（默认折叠，保持首页清爽） -->
+          <details class="home-card manage-card" id="manageDetails">
+            <summary class="sprint-summary">
+              <span>⚙️ 章节筛选、题源与进度重置</span>
+              <span class="section-sub">展开 ▾</span>
+            </summary>
+            <div class="filter-stack" style="margin-top:10px;">
               <label>按章节筛选（仅26秋6章）
                 <select id="chapterFilter">
                   <option value="all">全部章节（导论/1–4/6章）</option>
@@ -119,7 +120,7 @@
               </select>
               <button class="tb-btn danger" id="resetButton" type="button">执行重置</button>
             </div>
-          </section>
+          </details>
         </div>
       </section>
 
