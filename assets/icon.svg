@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="40" fill="#b91c1c"/>
+  <rect x="24" y="24" width="144" height="144" rx="26" fill="none" stroke="#fef2f2" stroke-width="5" stroke-opacity="0.35"/>
+  <text x="96" y="108" text-anchor="middle" fill="#ffffff" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="68" font-weight="800">马原</text>
+  <text x="96" y="144" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, Consolas, sans-serif" font-size="20" font-weight="700">HIT 26秋</text>
+</svg>

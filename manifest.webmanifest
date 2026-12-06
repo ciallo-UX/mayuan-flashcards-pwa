@@ -1,0 +1,18 @@
+{
+  "name": "哈工大 26秋马原冲刺闪卡",
+  "short_name": "马原冲刺",
+  "description": "哈工大本部 2026 秋马克思主义基本原理期末冲刺 PWA：分值加权调度、必背模板、9大主观题、辨析防坑、26秋训练与肖1000精选、本地采分点与AI判题",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f7f3",
+  "theme_color": "#f8f7f3",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

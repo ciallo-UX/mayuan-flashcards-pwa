@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f7f3" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="马原冲刺" />
+    <title>哈工大 26秋马原冲刺闪卡</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+    <link rel="apple-touch-icon" href="assets/icon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- 顶部栏 -->
+      <header class="topbar">
+        <div class="title-block">
+          <div class="eyebrow-row">
+            <span class="eyebrow">HIT 2026秋 · 马原闭卷</span>
+            <span class="countdown-badge" id="countdownBadge">距考 --</span>
+          </div>
+          <h1 id="deckTitle">智能加权冲刺</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="weightBtn" type="button" title="按考试分值调权重">权重</button>
+          <button class="icon-btn" id="aiConfigBtn" type="button" title="配置AI判题">AI判题</button>
+          <button class="icon-btn accent" id="installButton" type="button" hidden>安装</button>
+        </div>
+      </header>
+
+      <!-- 五大卡组模式栏 -->
+      <nav class="mode-tabs" id="modeTabs" aria-label="题库分类">
+        <button class="mode-tab selected" type="button" data-mode="smart">
+          <strong>智能冲刺</strong>
+          <span id="smartCount">0</span>
+        </button>
+        <button class="mode-tab" type="button" data-mode="template">
+          <strong>技巧模板</strong>
+          <span id="templateCount">0</span>
+        </button>
+        <button class="mode-tab" type="button" data-mode="subjective">
+          <strong>核心主观</strong>
+          <span id="subjectiveCount">0</span>
+        </button>
+        <button class="mode-tab" type="button" data-mode="analysis">
+          <strong>辨析防坑</strong>
+          <span id="analysisCount">0</span>
+        </button>
+        <button class="mode-tab" type="button" data-mode="objective">
+          <strong>客观刷题</strong>
+          <span id="objectiveCount">0</span>
+        </button>
+      </nav>
+
+      <!-- 筛选与进度条 -->
+      <section class="control-bar" aria-label="筛选与统计">
+        <div class="filter-row">
+          <select id="chapterFilter" aria-label="按章节筛选">
+            <option value="all">全部章节（26秋6章）</option>
+          </select>
+          <select id="sourceFilter" aria-label="按来源筛选" hidden>
+            <option value="all">全部题源</option>
+            <option value="2026秋选择题训练">26秋选择题训练</option>
+            <option value="肖1000精选">肖1000/腿四精选</option>
+            <option value="mock">26秋哈工大模拟卷</option>
+          </select>
+          <label class="toggle-chip">
+            <input type="checkbox" id="wrongOnlyToggle" />
+            <span>仅错题/未会</span>
+          </label>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <span id="progressBar"></span>
+        </div>
+        <div class="stat-grid">
+          <div>
+            <strong id="studiedCount">0/0</strong>
+            <small>已学/当前</small>
+          </div>
+          <div>
+            <strong id="masteryPercent">0%</strong>
+            <small>加权掌握</small>
+          </div>
+          <div>
+            <strong id="todayCount">0</strong>
+            <small>今日刷卡</small>
+          </div>
+          <div>
+            <strong id="wrongCount">0</strong>
+            <small>待清错题</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- 主卡片区 -->
+      <main class="study-area">
+        <article class="card-stage" id="cardStage" aria-live="polite">
+          <!-- 卡片头部元信息 -->
+          <div class="card-meta">
+            <div class="meta-left">
+              <span class="badge chapter-badge" id="cardChapter">未分章</span>
+              <span class="badge priority-badge" id="cardPriority" hidden>必考</span>
+            </div>
+            <div class="meta-right">
+              <span class="badge weight-badge" id="cardWeight">权重 10</span>
+              <span class="badge score-badge" id="cardScore">未学习</span>
+            </div>
+          </div>
+
+          <!-- 题干区 -->
+          <div class="question-box">
+            <div class="question-label-row">
+              <span class="face-label" id="cardKindLabel">题目</span>
+              <span class="card-id-label" id="cardIdLabel">#001</span>
+            </div>
+            <div class="question-text" id="questionText">正在加载题库...</div>
+          </div>
+
+          <!-- 交互区 A：辨析正误点选 -->
+          <div class="analysis-judge-box" id="analysisJudgeBox" hidden>
+            <p class="sub-hint">第一步：先亮明观点（辨析题第一句必答！）</p>
+            <div class="judge-btn-row">
+              <button class="judge-btn" id="judgeTrueBtn" type="button" data-val="true">✓ 该观点正确</button>
+              <button class="judge-btn" id="judgeFalseBtn" type="button" data-val="false">✕ 该观点错误</button>
+            </div>
+            <div class="judge-feedback" id="judgeFeedback" hidden></div>
+          </div>
+
+          <!-- 交互区 B：客观题单选/多选 -->
+          <div class="objective-box" id="objectiveBox" hidden>
+            <p class="sub-hint" id="objectiveRuleHint">单选题（1分）：点击选项即刻判分</p>
+            <div class="options-list" id="optionsList"></div>
+            <div class="objective-actions" id="multiSubmitRow" hidden>
+              <button class="primary-btn full" id="submitMultiBtn" type="button">提交多选答案（错选/漏选均 0 分）</button>
+            </div>
+            <div class="objective-feedback" id="objectiveFeedback" hidden></div>
+          </div>
+
+          <!-- 交互区 C：主观/辨析/技巧作答与双引擎判题 -->
+          <div class="grader-box" id="graderBox" hidden>
+            <div class="grader-header">
+              <div class="grader-mode-switch" role="tablist">
+                <button class="mini-tab selected" type="button" data-gmode="outline">思路速检</button>
+                <button class="mini-tab" type="button" data-gmode="full">完整作答</button>
+              </div>
+              <span class="grader-engine-tag" id="graderEngineTag">本地采分点引擎</span>
+            </div>
+            <textarea
+              id="userAnswerInput"
+              rows="3"
+              placeholder="输入核心关键词或思路框架（手机可直接点键盘语音转文字）..."
+            ></textarea>
+            <div class="grader-btn-row">
+              <button class="primary-btn" id="localGradeBtn" type="button">采分点秒判</button>
+              <button class="secondary-btn" id="aiGradeBtn" type="button">AI 深度判题</button>
+              <button class="ghost-btn" id="copyPromptBtn" type="button" title="复制评分提示词">复制Prompt</button>
+            </div>
+            <div class="grade-result" id="gradeResult" hidden></div>
+          </div>
+
+          <!-- 展开答案按钮（主观/模板/辨析） -->
+          <div class="reveal-row" id="revealRow">
+            <button class="reveal-btn" id="revealBtn" type="button">查看标准答案与口诀</button>
+          </div>
+
+          <!-- 标准答案区（结构化三段式） -->
+          <div class="answer-panel" id="answerPanel" hidden>
+            <div class="mnemonic-card" id="mnemonicCard" hidden>
+              <span class="mnemonic-tag">速记口诀</span>
+              <p id="mnemonicText"></p>
+            </div>
+
+            <div class="structured-answer" id="structuredAnswer" hidden>
+              <div class="ans-block">
+                <h4>一、核心概念 / 判断</h4>
+                <p id="ansConcept"></p>
+              </div>
+              <div class="ans-block">
+                <h4>二、辩证关系 / 核心要点</h4>
+                <p id="ansRelation"></p>
+              </div>
+              <div class="ans-block">
+                <h4>三、方法论 / 考场避坑</h4>
+                <p id="ansMethodology"></p>
+              </div>
+            </div>
+
+            <div class="rubric-preview" id="rubricPreview" hidden>
+              <h4>采分点权重清单</h4>
+              <ul id="rubricList"></ul>
+            </div>
+
+            <div class="card-source-foot" id="cardSourceFoot"></div>
+          </div>
+        </article>
+      </main>
+
+      <!-- 掌握度自评区 -->
+      <section class="rating-panel" id="ratingPanel" hidden>
+        <div class="rating-top">
+          <span>掌握程度（分数越低，加权推送越靠前）</span>
+          <button class="link-btn" id="undoCutButton" type="button" hidden>撤销标会</button>
+        </div>
+        <div class="rating-buttons" id="ratingButtons">
+          <button type="button" data-score="1">1<small>忘</small></button>
+          <button type="button" data-score="2">2<small>糊</small></button>
+          <button type="button" data-score="3">3<small>懂</small></button>
+          <button type="button" data-score="4">4<small>熟</small></button>
+          <button type="button" data-score="5">5<small>稳</small></button>
+          <button class="cut-button" id="cutButton" type="button">✓ 会</button>
+        </div>
+      </section>
+
+      <!-- 底部导航 -->
+      <footer class="action-row">
+        <button id="prevButton" type="button">上一张</button>
+        <button class="primary-outline" id="nextButton" type="button">下一张（加权）</button>
+        <button id="resetButton" type="button">重置</button>
+      </footer>
+    </div>
+
+    <!-- 弹窗 1：考试分值权重调节 -->
+    <div class="modal-backdrop" id="weightModal" hidden>
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="weightModalTitle">
+        <div class="modal-head">
+          <h2 id="weightModalTitle">考试分值权重调节</h2>
+          <button class="close-btn" type="button" data-close="weightModal">✕</button>
+        </div>
+        <p class="modal-desc">
+          按 <code>权重倍率 × 题目分值 × (6 - 掌握度)</code> 动态决定“智能冲刺”和卡片推送优先级。
+        </p>
+        <div class="preset-row">
+          <button class="chip-btn" type="button" data-preset="exam">26秋官方分值</button>
+          <button class="chip-btn" type="button" data-preset="subjective">主观题急救</button>
+          <button class="chip-btn" type="button" data-preset="objective">客观刷题冲刺</button>
+        </div>
+        <div class="slider-group">
+          <label>答题技巧模板 <strong id="wTemplateVal">1.0x</strong>
+            <input type="range" id="wTemplate" min="0" max="3" step="0.1" value="1" />
+          </label>
+          <label>核心主观题（简答7/论述13） <strong id="wSubjectiveVal">1.0x</strong>
+            <input type="range" id="wSubjective" min="0" max="3" step="0.1" value="1" />
+          </label>
+          <label>辨析防坑题（8分/题） <strong id="wAnalysisVal">1.0x</strong>
+            <input type="range" id="wAnalysis" min="0" max="3" step="0.1" value="1" />
+          </label>
+          <label>多选题（2分 · 错漏0分） <strong id="wMultiVal">1.0x</strong>
+            <input type="range" id="wMulti" min="0" max="3" step="0.1" value="1" />
+          </label>
+          <label>单选题（1分/题） <strong id="wSingleVal">1.0x</strong>
+            <input type="range" id="wSingle" min="0" max="3" step="0.1" value="1" />
+          </label>
+        </div>
+        <button class="primary-btn full" id="saveWeightsBtn" type="button">保存权重并重排队列</button>
+      </div>
+    </div>
+
+    <!-- 弹窗 2：AI 判题转发网关配置 -->
+    <div class="modal-backdrop" id="aiModal" hidden>
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+        <div class="modal-head">
+          <h2 id="aiModalTitle">AI 判题配置（支持服务器转发）</h2>
+          <button class="close-btn" type="button" data-close="aiModal">✕</button>
+        </div>
+        <p class="modal-desc">
+          默认使用<strong>本地采分点秒判</strong>（完全离线）。如需真实大模型批改，建议部署配套的
+          <code>server/ai-proxy.mjs</code> 在你的服务器上转发 API Key，GitHub Pages 前端仅填转发地址即可安全跨域调用。
+        </p>
+        <div class="form-stack">
+          <label>
+            接口地址（支持自建转发 / OpenAI 兼容 `/v1/chat/completions`）
+            <input type="url" id="aiEndpoint" placeholder="例如 https://your-server.com/api/grade" />
+          </label>
+          <label>
+            访问口令 / API Key（可选，仅保存在本机浏览器）
+            <input type="password" id="aiToken" placeholder="自建转发口令 或 sk-..." />
+          </label>
+          <label>
+            模型名称（自建转发可留空由服务端决定）
+            <input type="text" id="aiModel" placeholder="例如 deepseek-chat / gpt-4o-mini" />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="secondary-btn" id="testAiBtn" type="button">测试连接</button>
+          <button class="primary-btn" id="saveAiBtn" type="button">保存配置</button>
+        </div>
+        <p class="test-status" id="aiTestStatus"></p>
+      </div>
+    </div>
+
+    <script src="data/cards.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
