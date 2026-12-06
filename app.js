@@ -30,10 +30,13 @@
     mockCount: 0,
   });
   let weights = { ...DEFAULT_WEIGHTS, ...loadJSON(WEIGHTS_KEY, {}) };
+  const CF_TUNNEL_GRADE_URL = 'https://generation-ids-streaming-use.trycloudflare.com/api/grade';
   const DEFAULT_AI_ENDPOINT =
-    location.protocol.startsWith('http') && !location.hostname.endsWith('github.io') ? '/api/grade' : '';
+    location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')
+      ? '/api/grade'
+      : CF_TUNNEL_GRADE_URL;
   let aiConfig = { endpoint: DEFAULT_AI_ENDPOINT, token: '', model: '', ...loadJSON(AI_CFG_KEY, {}) };
-  if (!aiConfig.endpoint && DEFAULT_AI_ENDPOINT) aiConfig.endpoint = DEFAULT_AI_ENDPOINT;
+  if (!aiConfig.endpoint) aiConfig.endpoint = DEFAULT_AI_ENDPOINT;
   let prefs = { autoNextOnCorrect: false, clozeMode: false, ...loadJSON(PREFS_KEY, {}) };
 
   let activeView = 'home'; // home | study | mock

@@ -286,6 +286,25 @@ html, body {
 .reset-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .reset-row select { flex: 1; min-width: 140px; }
 
+/* 首页底部 GitHub Star 引导 */
+.star-footer { margin-top: 2px; }
+.star-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px dashed var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.star-link strong { color: var(--ink); }
+.star-icon { font-size: 14px; flex-shrink: 0; }
+.star-arrow { margin-left: auto; color: var(--ink-muted); font-weight: 700; }
+
 /* ==================== 刷题页主舞台 ==================== */
 .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
 
