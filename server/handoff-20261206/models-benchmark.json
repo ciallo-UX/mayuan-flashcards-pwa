@@ -1,0 +1,89 @@
+{
+  "tested_at": "2026-12-06T21:21:28+08:00",
+  "ecs_server": {
+    "ip": "121.199.20.98",
+    "hostname": "iZbp18hs8in8ccfd7lwnijZ",
+    "os": "Ubuntu (Linux 5.15.0-190-generic x86_64)",
+    "direct_connect_to_cc2": true
+  },
+  "upstream": {
+    "active_base_url": "https://cc2.caaa.tech",
+    "deprecated_base_url": "https://cc3.caaa.tech",
+    "endpoint": "/v1/responses",
+    "chat_completions_supported": false,
+    "requires_array_input": true,
+    "requires_stream": true,
+    "requires_browser_ua": true,
+    "account_balance_usd": 500,
+    "listed_models_total": 16,
+    "listed_models": [
+      "codex-auto-review",
+      "deepseek-flash",
+      "devin/swe-2",
+      "glm-5",
+      "glm-5-turbo",
+      "glm-5.1",
+      "glm-5.2",
+      "glm-5.3",
+      "glm-5.3-flash",
+      "gpt-5.6-luna",
+      "gpt-6-astra",
+      "gpt-6.1-sol",
+      "gpt-6.1-terra",
+      "gpt-6.2-astra",
+      "gpt-6.2-sol",
+      "grok-4.6"
+    ]
+  },
+  "ecs_real_grading_benchmark": [
+    {
+      "model": "gpt-5.6-luna",
+      "recommended": true,
+      "role": "primary",
+      "available": true,
+      "latency_ms": 4915,
+      "sample_usage": { "input_tokens": 145, "output_tokens": 96, "reasoning_tokens": 41 },
+      "rate_multiplier": 1.7,
+      "estimated_price_per_1m_usd": { "input": 0.425, "output": 1.70 },
+      "cost_per_short_answer_usd": 0.000225,
+      "cost_per_long_analysis_usd": 0.00068,
+      "cost_10k_short_usd": 2.25,
+      "cost_10k_long_usd": 6.80,
+      "notes": "性价比与速度最优，马原主观题踩点精准"
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "recommended": true,
+      "role": "fallback",
+      "available": true,
+      "latency_ms": 9375,
+      "sample_usage": { "input_tokens": 145, "output_tokens": 97, "reasoning_tokens": 40 },
+      "rate_multiplier": 1.7,
+      "cost_per_short_answer_usd": 0.0010,
+      "cost_per_long_analysis_usd": 0.0031,
+      "cost_10k_short_usd": 10.1,
+      "cost_10k_long_usd": 30.6,
+      "notes": "适合作为主模型异常时的自动降级备用"
+    },
+    {
+      "model": "grok-4.6",
+      "recommended": false,
+      "role": "not_recommended_sync",
+      "available": true,
+      "latency_ms": 23832,
+      "sample_usage": { "input_tokens": 1345, "output_tokens": 1327, "reasoning_tokens": 1276 },
+      "rate_multiplier": 0.0,
+      "notes": "虽几乎免费(x0.00)，但推理耗时近24秒，前端同步判题体验差"
+    }
+  ],
+  "unavailable_models_on_cc2": {
+    "glm_series": {
+      "models": ["glm-5", "glm-5-turbo", "glm-5.1", "glm-5.2", "glm-5.3", "glm-5.3-flash"],
+      "reason": "HTTP 200 但返回上游智谱错误 {\"code\":1000,\"msg\":\"身份验证失败。\",\"success\":false}（中转站上游 Key 失效）"
+    },
+    "deepseek_series": {
+      "models": ["deepseek-flash"],
+      "reason": "HTTP 503 上游 OpenCode Console Key 过期"
+    }
+  }
+}
