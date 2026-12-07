@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mayuan-pwa-v6';
+const CACHE_NAME = 'mayuan-pwa-v7';
 const ASSETS = [
   './',
   './index.html',

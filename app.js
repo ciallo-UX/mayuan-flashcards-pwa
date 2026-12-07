@@ -255,7 +255,7 @@
 
     const countStudied = (arr) => arr.filter((c) => getCardProg(c.id).score > 0 || getCardProg(c.id).cut).length;
     const tasks = [
-      { day: 'Day 1', label: '过完龚华章基础 + 技巧模板', cur: bDoneCount + countStudied(tplCards), tot: BASICS.length + tplCards.length, action: () => switchView('basics') },
+      { day: 'Day 1', label: '过完基础知识 + 技巧模板', cur: bDoneCount + countStudied(tplCards), tot: BASICS.length + tplCards.length, action: () => switchView('basics') },
       { day: 'Day 2', label: '拿下 26秋 9大必考主观题', cur: countStudied(mustSubj), tot: mustSubj.length, action: () => enterDeck('subjective') },
       { day: 'Day 3', label: '通关高频辨析防坑专项', cur: countStudied(anaCards), tot: anaCards.length, action: () => enterDeck('analysis') },
       { day: 'Day 4', label: '刷完 26秋选择题训练（29题）', cur: countStudied(trainObj), tot: trainObj.length, action: () => enterDeck('objective', { source: '2026秋选择题训练' }) },
@@ -881,7 +881,7 @@
     if (card) renderCard(card);
   }
 
-  // ==================== 刷题前必背 · 基础知识（龚华章精编） ====================
+  // ==================== 刷题前必背 · 基础知识（精编） ====================
   function renderBasicsRichLine(mdText, cloze) {
     let html = escapeHtml(mdText);
     html = html.replace(/\*\*([^*]+)\*\*/g, (_, inner) =>
