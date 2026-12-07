@@ -734,3 +734,28 @@ body.kb-open .stage-body { padding: 6px 10px; }
 .form-stack input { border: 1px solid var(--border); border-radius: 8px; padding: 8px 9px; font-size: 13px; background: var(--bg); }
 .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .test-status { margin: 6px 0 0; font-size: 12px; color: var(--ink-soft); min-height: 16px; }
+
+/* 刷完自动退出轻提示 */
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(16px);
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  z-index: 9999;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+.app-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

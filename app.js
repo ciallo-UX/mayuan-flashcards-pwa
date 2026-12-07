@@ -4,7 +4,7 @@
   const STORAGE_KEY = 'hit_mayuan_2026_state_v1';
   const WEIGHTS_KEY = 'hit_mayuan_2026_weights_v1';
   const AI_CFG_KEY = 'hit_mayuan_2026_ai_v1';
-  const PREFS_KEY = 'hit_mayuan_2026_prefs_v2';
+  const PREFS_KEY = 'hit_mayuan_2026_prefs_v3';
 
   const DECK = window.MAYUAN_DECK || { cards: [], stats: {} };
   const ALL_CARDS = DECK.cards || [];
@@ -21,7 +21,7 @@
     { id: 'template', name: '技巧模板', desc: '考情、答题公式与避坑清单 · 必先看', wide: false },
     { id: 'subjective', name: '核心主观', desc: '含26秋9大必考 · 默认进书写工作台', wide: false },
     { id: 'analysis', name: '辨析防坑', desc: '8分/题 · 先判对错再选核心理由', wide: false },
-    { id: 'objective', name: '客观刷题（单选 / 多选）', desc: '26秋训练29题 + 肖1000精选29题 + 模拟卷65题 · 仅导论+1–4章', wide: true },
+    { id: 'objective', name: '客观刷题（单选 / 多选）', desc: '410题（26秋训练 + 肖1000全量 + 模拟卷 · 导论+1–4章）· 答对自动过', wide: true },
   ];
 
   let state = loadJSON(STORAGE_KEY, {
@@ -40,7 +40,7 @@
       : CF_TUNNEL_GRADE_URL;
   let aiConfig = { endpoint: DEFAULT_AI_ENDPOINT, token: '', model: '', ...loadJSON(AI_CFG_KEY, {}) };
   if (!aiConfig.endpoint) aiConfig.endpoint = DEFAULT_AI_ENDPOINT;
-  let prefs = { autoNextOnCorrect: false, clozeMode: false, ...loadJSON(PREFS_KEY, {}) };
+  let prefs = { autoNextOnCorrect: true, clozeMode: false, ...loadJSON(PREFS_KEY, {}) };
 
   let activeView = 'home'; // home | study | mock
   let currentMode = 'smart';
@@ -95,6 +95,21 @@
   }
   function clearAutoNext() {
     if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  }
+
+  let toastTimer = null;
+  function showToast(msg, ms = 2800) {
+    let el = document.getElementById('appToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'appToast';
+      el.className = 'app-toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
   }
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -165,7 +180,8 @@
     const pool = getFilteredPool();
     if (!pool.length) return null;
     const active = pool.filter((c) => !getCardProg(c.id).cut);
-    const candidates = active.length ? active : pool;
+    if (!active.length) return null;
+    const candidates = active;
     const scored = candidates
       .filter((c) => candidates.length === 1 || c.id !== excludeId)
       .map((c) => ({ card: c, p: computePriority(c) }))
@@ -211,6 +227,22 @@
     if (extra.wrongOnly !== undefined) {
       wrongOnly = extra.wrongOnly;
       $('wrongOnlyToggle').checked = wrongOnly;
+    }
+    const pool = getFilteredPool();
+    const active = pool.filter((c) => !getCardProg(c.id).cut);
+    if (pool.length && !active.length) {
+      if (confirm(`当前题库已全部刷完（${pool.length}/${pool.length} 题已会）！\n点「确定」重置本库已会标记重新刷，点「取消」留在首页。`)) {
+        for (const c of pool) {
+          if (state.progress[c.id]) {
+            state.progress[c.id].cut = false;
+            state.progress[c.id].score = 0;
+          }
+        }
+        saveState();
+      } else {
+        renderHome();
+        return;
+      }
     }
     historyStack = [];
     switchView('study');
@@ -607,15 +639,17 @@
     fb.className = `objective-feedback ${isExact ? 'ok' : 'bad'}`;
     const pickedStr = [...pickedOptions].sort().join('');
     const ansStr = [...ansSet].sort().join('');
-    const autoHint = isExact && prefs.autoNextOnCorrect ? ' · 0.8秒后自动切题（点此停留）' : '';
+    const autoHint = isExact && prefs.autoNextOnCorrect ? ' · 已自动过，0.8秒切下题（点此停留）' : (isExact ? ' · 已自动标会' : '');
     fb.innerHTML = `<strong>${isExact ? `✓ 正确！${autoHint}` : `✕ 错误（你选 ${pickedStr}，正解 ${ansStr}）`}</strong><br/>${escapeHtml(currentCard.explanation || '')}`;
 
     const p = getCardProg(currentCard.id);
     ensureToday();
     state.today.count++;
+    if (isExact) state.lastCut = { id: currentCard.id, prev: { ...p } };
     state.progress[currentCard.id] = {
       ...p,
-      score: isExact ? Math.max(p.score, 4) : 1,
+      score: isExact ? 5 : 1,
+      cut: isExact ? true : false,
       wrong: !isExact,
       reviews: (p.reviews || 0) + 1,
       lastAt: Date.now(),
@@ -870,7 +904,14 @@
     clearAutoNext();
     if (currentCard) historyStack.push(currentCard.id);
     if (historyStack.length > 50) historyStack.shift();
-    renderCard(pickNextCard(currentCard?.id || null));
+    const next = pickNextCard(currentCard?.id || null);
+    if (!next) {
+      const deckLabel = (DECK_META.find((d) => d.id === currentMode) || {}).name || '当前题库';
+      switchView('home');
+      showToast(`🎉 ${deckLabel} 已全部刷完！已自动返回首页`, 3200);
+      return;
+    }
+    renderCard(next);
   }
 
   function goPrev() {
