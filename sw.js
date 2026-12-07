@@ -1,10 +1,11 @@
-const CACHE_NAME = 'mayuan-pwa-v5';
+const CACHE_NAME = 'mayuan-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './data/cards.js',
+  './data/basics.js',
   './manifest.webmanifest',
   './assets/icon.svg',
 ];

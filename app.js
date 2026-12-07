@@ -8,6 +8,7 @@
 
   const DECK = window.MAYUAN_DECK || { cards: [], stats: {} };
   const ALL_CARDS = DECK.cards || [];
+  const BASICS = window.MAYUAN_BASICS || [];
 
   const DEFAULT_WEIGHTS = { template: 1.0, subjective: 1.0, analysis: 1.0, multi: 1.0, single: 1.0 };
   const PRESET_WEIGHTS = {
@@ -20,7 +21,7 @@
     { id: 'template', name: '技巧模板', desc: '考情、答题公式与避坑清单 · 必先看', wide: false },
     { id: 'subjective', name: '核心主观', desc: '含26秋9大必考 · 默认进书写工作台', wide: false },
     { id: 'analysis', name: '辨析防坑', desc: '8分/题 · 先判对错再选核心理由', wide: false },
-    { id: 'objective', name: '客观刷题（单选 / 多选）', desc: '26秋训练31题 + 肖1000精选30题 + 模拟卷66题 · 多选错漏0分', wide: true },
+    { id: 'objective', name: '客观刷题（单选 / 多选）', desc: '26秋训练29题 + 肖1000精选29题 + 模拟卷65题 · 仅导论+1–4章', wide: true },
   ];
 
   let state = loadJSON(STORAGE_KEY, {
@@ -28,7 +29,9 @@
     today: { date: todayStr(), count: 0 },
     lastCut: null,
     mockCount: 0,
+    basicsDone: {},
   });
+  if (!state.basicsDone) state.basicsDone = {};
   let weights = { ...DEFAULT_WEIGHTS, ...loadJSON(WEIGHTS_KEY, {}) };
   const CF_TUNNEL_GRADE_URL = 'https://generation-ids-streaming-use.trycloudflare.com/api/grade';
   const DEFAULT_AI_ENDPOINT =
@@ -62,6 +65,10 @@
   // 70分模考状态
   let mockSession = null;
   let mockTimerHandle = null;
+
+  // 基础知识速通状态
+  let basicsIdx = 0;
+  let basicsCloze = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -181,10 +188,13 @@
     $('homeView').hidden = view !== 'home';
     $('studyView').hidden = view !== 'study';
     $('mockView').hidden = view !== 'mock';
+    $('basicsView').hidden = view !== 'basics';
     if (view === 'home') {
       renderHome();
     } else if (view === 'study') {
       updateStudyTopbar();
+    } else if (view === 'basics') {
+      renderBasicsView();
     }
   }
 
@@ -231,6 +241,11 @@
     $('wrongOnlyToggle').checked = wrongOnly;
     $('autoNextToggle').checked = prefs.autoNextOnCorrect;
 
+    // 基础知识速通进度
+    const bDoneCount = BASICS.filter((b) => state.basicsDone[b.id]).length;
+    $('homeBasicsProgress').textContent = `${bDoneCount}/${BASICS.length}`;
+    $('homeBasicsBar').style.width = `${BASICS.length ? Math.round((bDoneCount / BASICS.length) * 100) : 0}%`;
+
     // 渲染 6 天冲刺打卡清单（自动联动真实进度）
     const tplCards = ALL_CARDS.filter((c) => c.deck === 'template');
     const mustSubj = ALL_CARDS.filter((c) => c.deck === 'subjective' && /必考/.test(c.priorityTag || ''));
@@ -240,10 +255,10 @@
 
     const countStudied = (arr) => arr.filter((c) => getCardProg(c.id).score > 0 || getCardProg(c.id).cut).length;
     const tasks = [
-      { day: 'Day 1', label: '过完答题技巧与必背模板', cur: countStudied(tplCards), tot: tplCards.length, action: () => enterDeck('template') },
+      { day: 'Day 1', label: '过完龚华章基础 + 技巧模板', cur: bDoneCount + countStudied(tplCards), tot: BASICS.length + tplCards.length, action: () => switchView('basics') },
       { day: 'Day 2', label: '拿下 26秋 9大必考主观题', cur: countStudied(mustSubj), tot: mustSubj.length, action: () => enterDeck('subjective') },
       { day: 'Day 3', label: '通关高频辨析防坑专项', cur: countStudied(anaCards), tot: anaCards.length, action: () => enterDeck('analysis') },
-      { day: 'Day 4', label: '刷完 26秋选择题训练（31题）', cur: countStudied(trainObj), tot: trainObj.length, action: () => enterDeck('objective', { source: '2026秋选择题训练' }) },
+      { day: 'Day 4', label: '刷完 26秋选择题训练（29题）', cur: countStudied(trainObj), tot: trainObj.length, action: () => enterDeck('objective', { source: '2026秋选择题训练' }) },
       { day: 'Day 5', label: '刷肖1000精选与模拟卷客观题', cur: countStudied(extraObj), tot: Math.min(40, extraObj.length), action: () => enterDeck('objective', { source: '肖1000精选' }) },
       { day: 'Day 6', label: '完成 1 套 70分全真模拟卷', cur: state.mockCount || 0, tot: 1, action: startMockExam },
     ];
@@ -866,6 +881,61 @@
     if (card) renderCard(card);
   }
 
+  // ==================== 刷题前必背 · 基础知识（龚华章精编） ====================
+  function renderBasicsRichLine(mdText, cloze) {
+    let html = escapeHtml(mdText);
+    html = html.replace(/\*\*([^*]+)\*\*/g, (_, inner) =>
+      cloze
+        ? `<span class="cloze-blank" tabindex="0">${inner}</span>`
+        : `<strong class="kw-hl">${inner}</strong>`
+    );
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return html;
+  }
+
+  function renderBasicsView() {
+    if (!BASICS.length) return;
+    const tabs = $('basicsTabs');
+    tabs.innerHTML = '';
+    BASICS.forEach((sec, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const done = Boolean(state.basicsDone[sec.id]);
+      btn.className = `basics-tab ${i === basicsIdx ? 'selected' : ''} ${done ? 'done' : ''}`;
+      btn.textContent = `${done ? '✓ ' : ''}${sec.short}`;
+      btn.addEventListener('click', () => {
+        basicsIdx = i;
+        renderBasicsView();
+      });
+      tabs.appendChild(btn);
+    });
+
+    const sec = BASICS[basicsIdx];
+    const done = Boolean(state.basicsDone[sec.id]);
+    $('basicsClozeBtn').classList.toggle('active', basicsCloze);
+    $('basicsClozeBtn').textContent = basicsCloze ? '🕳️ 挖空中' : '🕳️ 挖空';
+    $('basicsRevealAllBtn').hidden = !basicsCloze;
+    $('basicsMarkDoneBtn').textContent = done ? '✓ 本节已过' : '○ 标记已过';
+    $('basicsNextSecBtn').textContent = basicsIdx < BASICS.length - 1 ? '下一节 ›' : '回到导论 ›';
+
+    const body = $('basicsBody');
+    let html = `
+      <div class="basics-head-card">
+        <h3>${escapeHtml(sec.title)}</h3>
+        <p>${escapeHtml(sec.hint)}</p>
+      </div>
+    `;
+    for (const blk of sec.blocks) {
+      html += `<section class="basics-block"><h4>${escapeHtml(blk.heading)}</h4><ul>`;
+      for (const item of blk.items) {
+        html += `<li>${renderBasicsRichLine(item, basicsCloze)}</li>`;
+      }
+      html += `</ul></section>`;
+    }
+    body.innerHTML = html;
+    body.scrollTop = 0;
+  }
+
   // ==================== 70分全真闭卷模考引擎 ====================
   function sampleRandom(arr, n) {
     return [...arr].sort(() => Math.random() - 0.5).slice(0, n);
@@ -1153,6 +1223,36 @@
 
     $('backHomeBtn').addEventListener('click', () => switchView('home'));
     $('startMockBtn').addEventListener('click', startMockExam);
+    $('openBasicsBtn').addEventListener('click', () => switchView('basics'));
+    $('exitBasicsBtn').addEventListener('click', () => switchView('home'));
+    $('basicsClozeBtn').addEventListener('click', () => {
+      basicsCloze = !basicsCloze;
+      renderBasicsView();
+    });
+    $('basicsRevealAllBtn').addEventListener('click', () => {
+      $('basicsBody').querySelectorAll('.cloze-blank').forEach((el) => el.classList.add('revealed'));
+    });
+    $('basicsBody').addEventListener('click', (e) => {
+      const b = e.target.closest('.cloze-blank');
+      if (b) b.classList.toggle('revealed');
+    });
+    $('basicsMarkDoneBtn').addEventListener('click', () => {
+      const sec = BASICS[basicsIdx];
+      if (!sec) return;
+      state.basicsDone[sec.id] = !state.basicsDone[sec.id];
+      saveState();
+      renderBasicsView();
+    });
+    $('basicsPracticeBtn').addEventListener('click', () => {
+      const sec = BASICS[basicsIdx];
+      if (!sec) return;
+      enterDeck('smart', { chapter: sec.chapterMatch, wrongOnly: false });
+    });
+    $('basicsNextSecBtn').addEventListener('click', () => {
+      if (!BASICS.length) return;
+      basicsIdx = (basicsIdx + 1) % BASICS.length;
+      renderBasicsView();
+    });
 
     // 筛选与开关
     $('chapterFilter').addEventListener('change', (e) => { currentChapter = e.target.value; });

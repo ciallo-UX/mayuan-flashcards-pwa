@@ -48,6 +48,19 @@
             </div>
           </section>
 
+          <!-- 1.5 刷题前必背 · 基础知识（龚华章精编） -->
+          <section class="home-card basics-entry-card" id="openBasicsBtn" role="button" tabindex="0">
+            <div class="basics-entry-left">
+              <span class="card-kicker">零基础必先看 · 龚华章 1–4 章精编（支持挖空）</span>
+              <h3>📚 刷题前必背 · 基础知识速通</h3>
+              <div class="bar-track" style="margin-top:5px;"><span id="homeBasicsBar"></span></div>
+            </div>
+            <div class="basics-entry-right">
+              <strong id="homeBasicsProgress">0/6</strong>
+              <span class="tb-btn primary" style="display:inline-flex;align-items:center;">速背</span>
+            </div>
+          </section>
+
           <!-- 2. 紧跟总进度：5大卡组入口（首屏零滚动直达） -->
           <section class="home-section">
             <div class="section-head">
@@ -83,17 +96,17 @@
               <span class="section-sub">展开 ▾</span>
             </summary>
             <div class="filter-stack" style="margin-top:10px;">
-              <label>按章节筛选（仅26秋6章）
+              <label>按章节筛选（仅考导论 + 1–4章）
                 <select id="chapterFilter">
-                  <option value="all">全部章节（导论/1–4/6章）</option>
+                  <option value="all">全部章节（导论 + 1–4章）</option>
                 </select>
               </label>
               <label>客观题源筛选（进入客观刷题生效）
                 <select id="sourceFilter">
-                  <option value="all">全部题源（127题）</option>
-                  <option value="2026秋选择题训练">26秋选择题训练（31题）</option>
-                  <option value="肖1000精选">肖1000 / 腿四精选（30题）</option>
-                  <option value="mock">26秋哈工大模拟卷（66题）</option>
+                  <option value="all">全部题源（123题）</option>
+                  <option value="2026秋选择题训练">26秋选择题训练（29题）</option>
+                  <option value="肖1000精选">肖1000 / 腿四精选（29题）</option>
+                  <option value="mock">26秋哈工大模拟卷（65题）</option>
                 </select>
               </label>
               <div class="switch-row">
@@ -349,6 +362,32 @@
           <button class="nav-btn primary" id="mockNextBtn" type="button">下一题 ›</button>
         </footer>
       </section>
+
+      <!-- ==================== 视图 4：刷题前必背基础知识（龚华章精编） ==================== -->
+      <section class="view-root basics-view" id="basicsView" hidden>
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="back-btn" id="exitBasicsBtn" type="button">‹ 首页</button>
+            <strong class="study-deck-name">刷题前必背 · 龚华章</strong>
+          </div>
+          <div class="topbar-right">
+            <button class="mini-tool-btn" id="basicsClozeBtn" type="button">🕳️ 挖空</button>
+            <button class="mini-tool-btn" id="basicsRevealAllBtn" type="button" hidden>全揭晓</button>
+          </div>
+        </header>
+
+        <!-- 6节横向章节胶囊条 -->
+        <nav class="basics-tabs" id="basicsTabs" aria-label="基础知识章节"></nav>
+
+        <!-- 基础知识正文滚动区 -->
+        <div class="stage-body basics-body" id="basicsBody"></div>
+
+        <footer class="bottom-bar basics-footer">
+          <button class="nav-btn" id="basicsMarkDoneBtn" type="button">○ 标记已过</button>
+          <button class="mid-action-btn accent" id="basicsPracticeBtn" type="button">→ 去刷本章题</button>
+          <button class="nav-btn primary" id="basicsNextSecBtn" type="button">下一节 ›</button>
+        </footer>
+      </section>
     </div>
 
     <!-- 弹窗：考试分值权重调节 -->
@@ -416,6 +455,7 @@
     </div>
 
     <script src="data/cards.js"></script>
+    <script src="data/basics.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
