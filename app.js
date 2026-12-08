@@ -19,7 +19,7 @@
   const DECK_META = [
     { id: 'smart', name: '智能冲刺', desc: '全库按考试分值加权混排 · 默认背诵', wide: false },
     { id: 'template', name: '技巧模板', desc: '考情、答题公式与避坑清单 · 必先看', wide: false },
-    { id: 'subjective', name: '核心主观', desc: '含26秋9大必考 · 默认进书写工作台', wide: false },
+    { id: 'subjective', name: '核心主观', desc: '1–4章高频主观 · 默认进书写工作台', wide: false },
     { id: 'analysis', name: '辨析防坑', desc: '8分/题 · 先判对错再选核心理由', wide: false },
     { id: 'objective', name: '客观刷题（单选 / 多选）', desc: '410题（26秋训练 + 肖1000全量 + 模拟卷 · 导论+1–4章）· 答对自动过', wide: true },
   ];
@@ -280,7 +280,7 @@
 
     // 渲染 6 天冲刺打卡清单（自动联动真实进度）
     const tplCards = ALL_CARDS.filter((c) => c.deck === 'template');
-    const mustSubj = ALL_CARDS.filter((c) => c.deck === 'subjective' && /必考/.test(c.priorityTag || ''));
+    const mustSubj = ALL_CARDS.filter((c) => c.deck === 'subjective');
     const anaCards = ALL_CARDS.filter((c) => c.deck === 'analysis');
     const trainObj = ALL_CARDS.filter((c) => c.deck === 'objective' && c.source === '2026秋选择题训练');
     const extraObj = ALL_CARDS.filter((c) => c.deck === 'objective' && c.source !== '2026秋选择题训练');
@@ -288,7 +288,7 @@
     const countStudied = (arr) => arr.filter((c) => getCardProg(c.id).score > 0 || getCardProg(c.id).cut).length;
     const tasks = [
       { day: 'Day 1', label: '过完基础知识 + 技巧模板', cur: bDoneCount + countStudied(tplCards), tot: BASICS.length + tplCards.length, action: () => switchView('basics') },
-      { day: 'Day 2', label: '拿下 26秋 9大必考主观题', cur: countStudied(mustSubj), tot: mustSubj.length, action: () => enterDeck('subjective') },
+      { day: 'Day 2', label: '拿下 1–4章核心主观题', cur: countStudied(mustSubj), tot: mustSubj.length, action: () => enterDeck('subjective') },
       { day: 'Day 3', label: '通关高频辨析防坑专项', cur: countStudied(anaCards), tot: anaCards.length, action: () => enterDeck('analysis') },
       { day: 'Day 4', label: '刷完 26秋选择题训练（29题）', cur: countStudied(trainObj), tot: trainObj.length, action: () => enterDeck('objective', { source: '2026秋选择题训练' }) },
       { day: 'Day 5', label: '刷肖1000精选与模拟卷客观题', cur: countStudied(extraObj), tot: Math.min(40, extraObj.length), action: () => enterDeck('objective', { source: '肖1000精选' }) },
