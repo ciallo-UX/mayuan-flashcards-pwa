@@ -385,8 +385,9 @@ html, body {
 .card-id { font-size: 10.5px; color: var(--ink-muted); font-family: ui-monospace, Consolas, monospace; }
 
 .question-wrap { display: flex; align-items: flex-end; gap: 6px; }
-.question-text { flex: 1; font-size: 15.5px; font-weight: 700; color: var(--ink); line-height: 1.5; }
+.question-text { flex: 1; font-size: 15.5px; font-weight: 700; color: var(--ink); line-height: 1.5; max-height: 36vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .sticky-question.collapsed .question-text {
+  max-height: none;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -415,6 +416,7 @@ html, body {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   padding: 10px 12px 14px;
   display: flex;
   flex-direction: column;

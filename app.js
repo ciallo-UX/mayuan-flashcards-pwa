@@ -1347,8 +1347,11 @@
     });
     $('stageBody').addEventListener('scroll', () => {
       if (manualExpandLock) return;
-      const shouldCollapse = $('stageBody').scrollTop > 28;
-      if ($('stickyQuestion').classList.contains('collapsed') !== shouldCollapse) setQuestionCollapsed(shouldCollapse);
+      // 仅在向下滚动超过阈值且当前未折叠时自动收起；绝不在 scroll 中自动重新展开，
+      // 避免折叠导致 Flex 容器 clientHeight 突增 -> scrollTop 被浏览器 clamp 回 0 -> 再次触发展开的死循环弹回
+      if (!$('stickyQuestion').classList.contains('collapsed') && $('stageBody').scrollTop > 48) {
+        setQuestionCollapsed(true);
+      }
     }, { passive: true });
 
     // 纯背诵层双动作（直接默写自测 vs 展开答案）
