@@ -51,6 +51,9 @@
 
   // 刷题页状态
   let historyStack = [];
+  let recentSeen = [];
+  let sessionStep = 0;
+  const wrongAtStep = {};
   let currentCard = null;
   let workbenchOpen = false;
   let activeLayer = 'write';
@@ -131,7 +134,7 @@
     if (ew <= 0) return 0;
     const deficit = 6 - (prog.score || 0);
     const wrongBoost = prog.wrong ? 1.8 : 1.0;
-    const tagBoost = /必考|必背|必刷/.test(card.priorityTag || '') ? 1.35 : 1.0;
+    const tagBoost = /必考|必背|必刷|真题|HITSZ题集/.test(card.priorityTag || '') ? 1.45 : (/低频/.test(card.priorityTag || '') ? 0.45 : 1.0);
     const recencyPenalty = prog.lastAt && Date.now() - prog.lastAt < 90_000 ? 0.35 : 1.0;
     return ew * deficit * wrongBoost * tagBoost * recencyPenalty;
   }
@@ -178,25 +181,81 @@
     });
   }
 
+  function weightedPick(items, weightFn) {
+    if (!items.length) return null;
+    const ws = items.map((c) => Math.max(weightFn(c), 0.05));
+    const total = ws.reduce((s, x) => s + x, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < items.length; i++) {
+      r -= ws[i];
+      if (r <= 0) return items[i];
+    }
+    return items[items.length - 1];
+  }
+
   function pickNextCard(excludeId = null) {
     const pool = getFilteredPool();
     if (!pool.length) return null;
     const active = pool.filter((c) => !getCardProg(c.id).cut);
     if (!active.length) return null;
-    const candidates = active;
-    const scored = candidates
-      .filter((c) => candidates.length === 1 || c.id !== excludeId)
-      .map((c) => ({ card: c, p: computePriority(c) }))
-      .sort((a, b) => b.p - a.p);
-    if (!scored.length) return candidates[0];
-    const topK = scored.slice(0, Math.min(3, scored.length));
-    const sum = topK.reduce((s, x) => s + Math.max(x.p, 0.1), 0);
-    let r = Math.random() * sum;
-    for (const item of topK) {
-      r -= Math.max(item.p, 0.1);
-      if (r <= 0) return item.card;
+
+    // 防乒乓冷却：优先排除最近看过的最多 12 题；题量不足时退化为仅排除上一题
+    const recentSet = new Set(recentSeen);
+    if (excludeId) recentSet.add(excludeId);
+    let candidates = active.filter((c) => !recentSet.has(c.id));
+    if (!candidates.length) {
+      candidates = active.filter((c) => active.length === 1 || c.id !== excludeId);
     }
-    return topK[0].card;
+    if (!candidates.length) candidates = active;
+
+    // 客观刷题专属：分层加权抽样（错题间隔>=5题回炉 + 单/多选按真卷2:1混出 + 真题/必刷优先 + 跨章打散）
+    if (currentMode === 'objective') {
+      const wrongReady = candidates.filter((c) => {
+        const p = getCardProg(c.id);
+        if (!p.wrong) return false;
+        const wStep = wrongAtStep[c.id];
+        if (wStep !== undefined) return (sessionStep - wStep) >= 5;
+        return !p.lastAt || (Date.now() - p.lastAt) > 180_000;
+      });
+      if (wrongReady.length && Math.random() < 0.24) {
+        return weightedPick(wrongReady, (c) => (c.isMulti ? 1.2 : 1.0));
+      }
+
+      const singles = candidates.filter((c) => !c.isMulti);
+      const multis = candidates.filter((c) => c.isMulti);
+      let bucket = candidates;
+      if (singles.length && multis.length) {
+        const ws = Math.max(weights.single || 0, 0);
+        const wm = Math.max(weights.multi || 0, 0);
+        const pSingle = (ws + wm) > 0 ? (2 * ws) / (2 * ws + wm) : (2 / 3);
+        bucket = Math.random() < pSingle ? singles : multis;
+      } else if (singles.length) {
+        bucket = singles;
+      } else if (multis.length) {
+        bucket = multis;
+      }
+
+      const curChap = currentCard?.chapter || '';
+      const hasOtherChap = curChap && bucket.some((c) => c.chapter !== curChap);
+      return weightedPick(bucket, (c) => {
+        const p = getCardProg(c.id);
+        let w = 1.0;
+        const tag = c.priorityTag || '';
+        if (/真题|必刷|必考|必背|HITSZ题集/.test(tag)) w *= 2.6;
+        else if (/低频/.test(tag)) w *= 0.35;
+        if (p.score === 0) w *= 1.3;
+        if (p.wrong) w *= 0.5; // 未满冷却步数的错题降低权重，避免立即连弹
+        if (hasOtherChap && c.chapter === curChap) w *= 0.55; // 跨章打散
+        return w;
+      });
+    }
+
+    // 非客观模式（智能冲刺/主观/辨析/模板）：扩大候选池到 top 8 并加权抽样，避免同分死板顺序与跳过乒乓
+    const scored = candidates
+      .map((c) => ({ card: c, p: computePriority(c) * (0.92 + Math.random() * 0.16) }))
+      .sort((a, b) => b.p - a.p);
+    const topK = scored.slice(0, Math.min(8, scored.length));
+    return weightedPick(topK, (x) => x.p)?.card || candidates[0];
   }
 
   // ===== 视图路由切换 =====
@@ -247,6 +306,7 @@
       }
     }
     historyStack = [];
+    recentSeen = [];
     switchView('study');
     renderCard(pickNextCard());
   }
@@ -426,6 +486,12 @@
   function renderCard(card) {
     clearAutoNext();
     currentCard = card;
+    if (card) {
+      sessionStep++;
+      recentSeen = recentSeen.filter((id) => id !== card.id);
+      recentSeen.push(card.id);
+      if (recentSeen.length > 12) recentSeen.shift();
+    }
     pickedOptions = new Set();
     objectiveSubmitted = false;
     judgeSubmitted = false;
@@ -647,7 +713,7 @@
     const p = getCardProg(currentCard.id);
     ensureToday();
     state.today.count++;
-    if (isExact) state.lastCut = { id: currentCard.id, prev: { ...p } };
+    if (isExact) { state.lastCut = { id: currentCard.id, prev: { ...p } }; delete wrongAtStep[currentCard.id]; } else { wrongAtStep[currentCard.id] = sessionStep; }
     state.progress[currentCard.id] = {
       ...p,
       score: isExact ? 5 : 1,
