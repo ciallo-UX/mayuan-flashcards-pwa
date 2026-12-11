@@ -348,19 +348,50 @@
     const extraObj = ALL_CARDS.filter((c) => c.deck === 'objective' && c.source !== '2026秋选择题训练');
 
     const countStudied = (arr) => arr.filter((c) => getCardProg(c.id).score > 0 || getCardProg(c.id).cut).length;
+
+    // Day 1 拆成左右两半：左=基础知识，右=技巧模板
+    const tplStudied = countStudied(tplCards);
     const tasks = [
-      { day: 'Day 1', label: '过完基础知识 + 技巧模板', cur: bDoneCount + countStudied(tplCards), tot: BASICS.length + tplCards.length, action: () => switchView('basics') },
+      {
+        day: 'Day 1',
+        split: [
+          { label: '过完基础知识', cur: bDoneCount, tot: BASICS.length, action: () => switchView('basics') },
+          { label: '+技巧模板', cur: tplStudied, tot: tplCards.length, action: () => enterDeck('template') },
+        ],
+      },
       { day: 'Day 2', label: '拿下 1–4章核心主观题', cur: countStudied(mustSubj), tot: mustSubj.length, action: () => enterDeck('subjective') },
       { day: 'Day 3', label: '通关高频辨析防坑专项', cur: countStudied(anaCards), tot: anaCards.length, action: () => enterDeck('analysis') },
       { day: 'Day 4', label: '刷完 26秋选择题训练（29题）', cur: countStudied(trainObj), tot: trainObj.length, action: () => enterDeck('objective', { source: '2026秋选择题训练' }) },
       { day: 'Day 5', label: '刷肖1000精选与模拟卷客观题', cur: countStudied(extraObj), tot: Math.min(40, extraObj.length), action: () => enterDeck('objective', { source: '肖1000精选' }) },
       { day: 'Day 6', label: '完成 1 套 70分全真模拟卷', cur: state.mockCount || 0, tot: 1, action: startMockExam },
     ];
-    const doneNum = tasks.filter((t) => t.cur >= t.tot).length;
+    const isTaskDone = (t) => (t.split ? t.split.every((s) => s.cur >= s.tot) : t.cur >= t.tot);
+    const doneNum = tasks.filter(isTaskDone).length;
     $('sprintDoneBadge').textContent = `${doneNum}/${tasks.length}`;
     const sl = $('sprintList');
     sl.innerHTML = '';
     for (const t of tasks) {
+      if (t.split) {
+        const row = document.createElement('li');
+        row.className = 'sprint-item split-item';
+        const mark = document.createElement('span');
+        mark.className = 'split-mark';
+        mark.innerHTML = `${isTaskDone(t) ? '✓' : '○'} <strong>${t.day}</strong>`;
+        row.appendChild(mark);
+        const halves = document.createElement('div');
+        halves.className = 'split-halves';
+        for (const s of t.split) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `sprint-half ${s.cur >= s.tot ? 'done' : ''}`;
+          btn.innerHTML = `<span>${s.label}</span><small>${Math.min(s.cur, s.tot)}/${s.tot}</small>`;
+          btn.addEventListener('click', s.action);
+          halves.appendChild(btn);
+        }
+        row.appendChild(halves);
+        sl.appendChild(row);
+        continue;
+      }
       const done = t.cur >= t.tot;
       const li = document.createElement('li');
       li.className = `sprint-item ${done ? 'done' : ''}`;
